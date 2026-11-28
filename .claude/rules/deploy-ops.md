@@ -520,7 +520,7 @@ Runbook "Status page" has the owner's settings.
   `/login`; `/v1/jobs/x` 401 (anything else, 502 included, is down). One retry after 5 s.
 - **A down probe publishes, then fails the run** (last step), so GitHub's failed-workflow
   mail is the alert.
-- **The Pages deploy is retried once after 30 s** (`continue-on-error` on `deploy`, then
+- **The Pages deploy is retried once after 30 s** (`continue-on-error` and a 3 min `timeout` on `deploy`, then
   `deploy_retry` if its outcome is `failure`; the environment `url` takes either's
   `page_url`): deploy-pages' artifact listing lags the upload ("Found 0 artifact(s)", 13 of
   100 runs on 2026-11-28). A test pins it.

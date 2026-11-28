@@ -78,10 +78,13 @@ jobs:
       # One retry after 30 s: the deploy action sometimes lists the run's artifacts before the
       # just-finalized upload shows up ("Found 0 artifact(s)", e.g. runs 45922944295,
       # 45880851768, 46186109155), and fails before creating a deployment. Both failing
-      # fails the job.
+      # fails the job. The first attempt gives up after 3 min (a deploy takes ~7 s) so a
+      # stall cannot use up the job's 10 min before the retry.
       - id: deploy
         continue-on-error: true
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          timeout: 180000
       - if: steps.deploy.outcome == 'failure'
         run: sleep 30
       - id: deploy_retry

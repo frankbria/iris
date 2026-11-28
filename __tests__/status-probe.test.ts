@@ -252,7 +252,7 @@ describe('the workflow (.github/workflows/status.yml)', () => {
   it('retries the Pages deploy once, and fails only when both attempts fail', () => {
     const steps = job('publish').replace(/^\s*#.*$/gm, '');
     expect(steps).toMatch(
-      /- id: deploy\n\s+continue-on-error: true\n\s+uses: actions\/deploy-pages@/,
+      /- id: deploy\n\s+continue-on-error: true\n\s+uses: actions\/deploy-pages@.+\n\s+with:\n\s+timeout: 180000\n/,
     );
     expect(steps).toMatch(/- if: steps\.deploy\.outcome == 'failure'\n\s+run: sleep 30\n/);
     const retry = steps.match(/- id: deploy_retry\n((?:\s{8}.*\n)+)/)?.[1] ?? '';
