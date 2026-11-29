@@ -797,7 +797,9 @@ minutes (`scripts/status-probe.js`, one retry per failed probe) and publishes a 
 on GitHub Pages: overall state, each component's state and since when, and its uptime over
 the last 288 checks (about a day). A run where a probe is down publishes the page and then
 fails, so GitHub notifies you of the failed workflow. Until it is configured, every run
-succeeds doing nothing ("Status page not configured").
+succeeds doing nothing ("Status page not configured"). The Pages deploy is retried once
+after 30 s: deploy-pages sometimes lists the run's artifacts before the upload shows up
+("Found 0 artifact(s)"); a run that is red at the deploy step failed both attempts.
 
 To turn it on (repository admin, in this order: the publish job calls Pages):
 

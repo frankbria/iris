@@ -243,8 +243,25 @@ describe('the workflow (.github/workflows/status.yml)', () => {
 
   it('fails the run after publishing when a probe is down, so the owner is notified', () => {
     const publish = job('publish');
-    const deployAt = publish.indexOf('actions/deploy-pages');
+    const deployAt = publish.lastIndexOf('actions/deploy-pages');
     expect(deployAt).toBeGreaterThan(0);
     expect(deployAt).toBeLessThan(publish.indexOf("if: steps.probe.outputs.healthy != 'true'"));
+  });
+
+  // A transient "Found 0 artifact(s)" from deploy-pages must not fail the run on its own.
+  it('retries the Pages deploy once, and fails only when both attempts fail', () => {
+    const steps = job('publish').replace(/^\s*#.*$/gm, '');
+    expect(steps).toMatch(
+      /- id: deploy\n\s+continue-on-error: true\n\s+uses: actions\/deploy-pages@.+\n\s+with:\n\s+timeout: 180000\n/,
+    );
+    expect(steps).toMatch(/- if: steps\.deploy\.outcome == 'failure'\n\s+run: sleep 30\n/);
+    const retry = steps.match(/- id: deploy_retry\n((?:\s{8}.*\n)+)/)?.[1] ?? '';
+    expect(retry).toContain("if: steps.deploy.outcome == 'failure'");
+    expect(retry).toContain('uses: actions/deploy-pages@');
+    expect(retry).not.toContain('continue-on-error');
+    expect(steps.match(/continue-on-error/g)).toHaveLength(1);
+    expect(steps).toContain(
+      'url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}',
+    );
   });
 });
