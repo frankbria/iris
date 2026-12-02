@@ -129,10 +129,14 @@ Production sends through Proton Mail's SMTP submission (it replaced Resend befor
 launch, #515). It needs a paid Proton plan and a custom-domain address on it; a
 SimpleLogin alias cannot send from an app. In Proton, open Settings > All settings >
 IMAP/SMTP > SMTP tokens > Generate token, pick that address, and copy the token (it
-is shown once). Set `SMTP_URL` to `smtp://ADDRESS:TOKEN@smtp.protonmail.ch:587` with
-the address's `@` written as `%40` (port 587 with STARTTLS; the token is the password,
-never the account password) and `SMTP_FROM` to that same address. Proton is listed on
-`/subprocessors`.
+is shown once). Set `SMTP_URL` to
+`smtp://ADDRESS:TOKEN@smtp.protonmail.ch:587?requireTLS=true` with the address's `@`
+written as `%40` and `SMTP_FROM` to that same address. The token is the password, never
+the account password. Keep `requireTLS=true`: on port 587 Nodemailer only upgrades to
+STARTTLS when the server offers it, so without the flag a stripped STARTTLS offer would
+send the token in plain text; with it, Nodemailer refuses the connection instead (it
+copies URL query keys into its options and turns `"true"` into a boolean). Proton is
+listed on `/subprocessors`.
 
 ## Promote a release
 
