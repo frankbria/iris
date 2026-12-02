@@ -813,10 +813,10 @@ To turn it on (repository admin, in this order: the publish job calls Pages):
    the `staging` environment (**Settings → Environments → staging → Environment variables**)
    and deploy; `/contact` then shows "Service status". `IRIS_STATUS_URL` must be an https
    URL: anything else fails the portal's health check, so a deploy rolls back.
-5. For production, change `STATUS_PROBE_URL` to the production portal (#515), and add
-   `IRIS_STATUS_URL` to the `deploy-production` job the way #639 added
-   `IRIS_BILLING_GRACE_DAYS` (its `env` and the `for name in …` loop), then set the variable
-   in the `production` environment. The compose file already passes it to the portal.
+5. For production, change `STATUS_PROBE_URL` to the production portal (#515), then set
+   the `IRIS_STATUS_URL` variable in the `production` environment and deploy. The
+   `deploy-production` job writes it to `settings.env` when set, and the compose file
+   passes it to the portal.
 
 GitHub runs schedules late under load and disables the schedule of a public repo after 60
 days without activity; the page says when it last checked.
