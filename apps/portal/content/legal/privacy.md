@@ -1,6 +1,6 @@
 ---
 title: Privacy Policy
-version: 2026-11-27
+version: 2026-12-02
 ---
 
 ## 1. Who we are
@@ -41,7 +41,7 @@ We use service providers (subprocessors) to host the service, send email and tak
 
 ## 6. International transfers
 
-IRIS and its subprocessors store and process data in the United States. Where data is transferred from the EU, UK or Switzerland, we rely on the European Commission's Standard Contractual Clauses (with the UK Addendum and Swiss amendments) or another lawful transfer mechanism.
+IRIS and its subprocessors store and process data in the United States, except our email provider, Proton, which processes the emails we send in Switzerland, Germany or Norway. Where data is transferred from the EU, UK or Switzerland, we rely on the European Commission's Standard Contractual Clauses (with the UK Addendum and Swiss amendments) or another lawful transfer mechanism.
 
 ## 7. How long we keep it
 

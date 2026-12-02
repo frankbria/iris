@@ -1,6 +1,6 @@
 ---
 title: Subprocessors
-version: 2026-11-23
+version: 2026-12-02
 ---
 
 These are the third parties that process personal data on IRIS's behalf. How we use data is described in our [Privacy Policy](/privacy); our obligations to your organization are in the [Data Processing Agreement](/dpa).
@@ -8,7 +8,7 @@ These are the third parties that process personal data on IRIS's behalf. How we 
 | Subprocessor | Purpose | Data | Location |
 |---|---|---|---|
 | Linode (Akamai) | Hosting the service: servers, storage and network | All service data, including accounts, results and backups | United States |
-| Resend | Sending verification, password-reset and invitation emails | Recipient email address, sign-in links, inviter and organization names | United States |
+| Proton (Proton AG) | Sending verification, password-reset and invitation emails | Recipient email address, sign-in links, inviter and organization names | Switzerland, Germany or Norway |
 | OpenAI (only when your organization chooses IRIS credits) | AI instruction translation and visual comparison | Instructions, page URLs, screenshots | United States |
 | Anthropic (only when your organization chooses IRIS credits) | AI instruction translation and visual comparison | Instructions, page URLs, screenshots | United States |
 | Stripe | Payments and invoicing | Billing contact, payment details, usage totals | United States |

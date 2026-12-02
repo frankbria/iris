@@ -125,6 +125,15 @@ runs `transporter.verify()` from the new portal image, with the new release's
 credentials). A wrong host, port or password fails the deploy while the serving
 release keeps serving.
 
+Production sends through Proton Mail's SMTP submission (it replaced Resend before
+launch, #515). It needs a paid Proton plan and a custom-domain address on it; a
+SimpleLogin alias cannot send from an app. In Proton, open Settings > All settings >
+IMAP/SMTP > SMTP tokens > Generate token, pick that address, and copy the token (it
+is shown once). Set `SMTP_URL` to `smtp://ADDRESS:TOKEN@smtp.protonmail.ch:587` with
+the address's `@` written as `%40` (port 587 with STARTTLS; the token is the password,
+never the account password) and `SMTP_FROM` to that same address. Proton is listed on
+`/subprocessors`.
+
 ## Promote a release
 
 1. Merge to `main`. `deploy-staging` builds both images, deploys those digests through
