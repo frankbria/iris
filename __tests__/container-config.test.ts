@@ -366,7 +366,9 @@ describe('docker-compose.production.yml (issue #273)', () => {
       );
       expect(job).toContain(`${name}: \${{ secrets.${name} }}`);
     }
-    expect(job).toMatch(/IRIS_STRIPE_PRICE_PRO IRIS_STRIPE_PRICE_TEAM IRIS_BILLING_GRACE_DAYS; do/);
+    expect(job).toMatch(
+      /IRIS_STRIPE_PRICE_PRO IRIS_STRIPE_PRICE_TEAM IRIS_BILLING_GRACE_DAYS IRIS_STATUS_URL; do/,
+    );
   });
 
   // #639: written to settings.env only when the variable is set, so unset keeps the default.
@@ -375,6 +377,14 @@ describe('docker-compose.production.yml (issue #273)', () => {
     const job = ci.slice(ci.indexOf('\n  deploy-production:'));
     expect(job).toContain('IRIS_BILLING_GRACE_DAYS: ${{ vars.IRIS_BILLING_GRACE_DAYS }}');
     expect(ci.slice(0, ci.indexOf('\n  deploy-production:'))).not.toMatch(/GRACE/);
+  });
+
+  // #317, #515: production links its status page like staging, written only when set.
+  it('has the deploy job pass the status page URL from its variable', () => {
+    const ci = read('.github/workflows/ci.yml');
+    const job = ci.slice(ci.indexOf('\n  deploy-production:'));
+    expect(job).toContain('IRIS_STATUS_URL: ${{ vars.IRIS_STATUS_URL }}');
+    expect(job).toMatch(/IRIS_BILLING_GRACE_DAYS IRIS_STATUS_URL; do/);
   });
 
   it('reads the empty defaults as unset, not as a partial configuration (#549)', () => {
@@ -679,10 +689,12 @@ describe('deploy-staging runs the hosted stack (issue #440)', () => {
     expect(lines(staging)).toEqual(lines(production));
     const optional =
       /for name in IRIS_SECURITY_CONTACT IRIS_ABUSE_CONTACT IRIS_SUPPORT_CONTACT IRIS_SECURITY_TXT_EXPIRES_DAYS \\\n\s+IRIS_S3_ENDPOINT IRIS_S3_BUCKET IRIS_S3_REGION IRIS_S3_ACCESS_KEY_ID IRIS_MANAGED_AI_PROVIDER \\\n\s+IRIS_STRIPE_PRICE_PRO IRIS_STRIPE_PRICE_TEAM/;
-    // Staging also takes the status page URL (#317); production's job is the owner's to extend.
+    // Both take the status page URL (#317, #515).
     expect(staging).toMatch(new RegExp(`${optional.source} IRIS_STATUS_URL; do`));
     // Production also takes the payment grace period (#639); staging runs no Stripe sweep.
-    expect(production).toMatch(new RegExp(`${optional.source} IRIS_BILLING_GRACE_DAYS; do`));
+    expect(production).toMatch(
+      new RegExp(`${optional.source} IRIS_BILLING_GRACE_DAYS IRIS_STATUS_URL; do`),
+    );
     expect(staging).toContain("if [ ! -s master_key ]; then printf 'k1:%s'");
     expect(staging).toContain('if [ ! -s pg_password ]; then');
   });

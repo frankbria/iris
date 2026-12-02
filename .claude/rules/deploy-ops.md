@@ -526,5 +526,5 @@ Runbook "Status page" has the owner's settings.
   100 runs on 2026-11-28). A test pins it.
 - **Portal link**: `IRIS_STATUS_URL` (https only, `readContacts().status`, malformed throws
   so `/api/health` fails) shows a "Service status" section on `/contact`. Compose passes it
-  to the portal; `deploy-staging` writes it from `vars.IRIS_STATUS_URL`; `deploy-production`
-  does not yet (the owner's edit, runbook step 5).
+  to the portal; `deploy-staging` and `deploy-production` write it from `vars.IRIS_STATUS_URL`
+  when set (production since #515; tests pin both).
