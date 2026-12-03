@@ -85,7 +85,7 @@ describe('vision clients', () => {
       expect(mockOpenAICreate.mock.calls[0][0]).not.toHaveProperty('reasoning_effort');
     });
 
-    // #523: the two gpt-6 models that refuse effort `none` reason at `low`.
+    // #523: the gpt-6 models that refuse effort `none` reason at `low`.
     it("asks gpt-6.1-sol for 'low' reasoning", async () => {
       mockOpenAICreate.mockResolvedValue({
         choices: [{ message: { content: JSON.stringify(parsed) } }],

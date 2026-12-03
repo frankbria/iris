@@ -211,6 +211,9 @@ function openAITiered(
  */
 export const DEFAULT_PRICING: readonly ProviderPricing[] = [
   // OpenAI, current. Short-context rates, then the rates of a request over 272K input tokens.
+  // The two gpt-6.2 rows were read 2026-12-02 (#652).
+  openAITiered('gpt-6.2-astra', [8, 40], [16, 60]),
+  openAITiered('gpt-6.2-sol', [2, 10], [4, 15]),
   openAITiered('gpt-6-astra', [10, 50], [20, 75]),
   openAITiered('gpt-6.1-sol', [2, 10], [4, 15]),
   // The OpenAI vision default.
@@ -264,7 +267,6 @@ export const DEFAULT_PRICING: readonly ProviderPricing[] = [
   tokenPriced('anthropic', 'claude-opus-4-8', 5, 25),
   tokenPriced('anthropic', 'claude-opus-4-7', 5, 25),
   tokenPriced('anthropic', 'claude-opus-4-6', 5, 25),
-  tokenPriced('anthropic', 'claude-opus-4-5', 5, 25),
   tokenPriced('anthropic', 'claude-sonnet-5-5', 2, 10),
   // The Anthropic vision default. $2/$10 began as an introductory price to 2026-08-31,
   // which is why this row used to say $3/$15; Anthropic has since made it the standard
@@ -281,6 +283,10 @@ export const DEFAULT_PRICING: readonly ProviderPricing[] = [
   tokenPriced('anthropic', 'claude-haiku-4-5', 1, 5, { costPerImage: 0.0005 }),
   // Claude Mythos has no rows: limited availability, and priced like Fable, which is the
   // dearest rate here and so what an unpriced Mythos call is charged anyway.
+
+  // Anthropic, deprecated but served until the date given.
+  // Retirement 2027-01-22 (deprecated 2026-11-23, read 2026-12-02, #652):
+  tokenPriced('anthropic', 'claude-opus-4-5', 5, 25),
 
   // Ollama (local) - no cost (no token rates needed; fallback is zero)
   { provider: 'ollama', model: 'llava', costPerImage: 0 },
