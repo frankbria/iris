@@ -1,6 +1,6 @@
 ---
 title: Data Processing Agreement
-version: 2026-11-23
+version: 2026-12-02
 ---
 
 This Data Processing Agreement ("DPA") is our standard template. The Customer's details in section 1 are filled in when it is signed. To request a DPA for your organization, contact [support@briastrategy.net](mailto:support@briastrategy.net).
@@ -75,7 +75,7 @@ The Provider will make available the information reasonably necessary to demonst
 
 ## 12. International transfers
 
-Customer personal data is processed in the United States. Where it is transferred from the EU, UK or Switzerland, the Standard Contractual Clauses (module two, controller to processor), the UK Addendum and the Swiss amendments are incorporated into this DPA by reference.
+Customer personal data is processed in the United States, except emails that Provider sends, which its email subprocessor, Proton AG, processes in Switzerland, Germany or Norway. Where it is transferred from the EU, UK or Switzerland, the Standard Contractual Clauses (module two, controller to processor), the UK Addendum and the Swiss amendments are incorporated into this DPA by reference.
 
 ## 13. Liability and governing law
 
