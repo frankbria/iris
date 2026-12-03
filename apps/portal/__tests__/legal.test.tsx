@@ -193,7 +193,7 @@ describe("legal documents", () => {
     const rows = within(screen.getByRole("table"))
       .getAllByRole("row")
       .map((r) => r.textContent ?? "")
-    for (const name of ["Linode", "Resend", "OpenAI", "Anthropic", "Stripe"])
+    for (const name of ["Hostinger", "Proton", "OpenAI", "Anthropic", "Stripe"])
       expect(rows.some((r) => r.includes(name))).toBe(true)
   })
 

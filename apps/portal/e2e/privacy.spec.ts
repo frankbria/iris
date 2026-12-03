@@ -28,7 +28,7 @@ test("the documents are public and in effect (no draft banner)", async ({
 test("the subprocessor list is a table with the vendors", async ({ page }) => {
   await page.goto("/subprocessors")
   const table = page.getByRole("table")
-  for (const name of ["OpenAI", "Anthropic", "Stripe", "Linode", "Resend"])
+  for (const name of ["OpenAI", "Anthropic", "Stripe", "Hostinger", "Proton"])
     await expect(table.getByText(name, { exact: false }).first()).toBeVisible()
 })
 

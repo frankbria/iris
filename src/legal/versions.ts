@@ -19,9 +19,9 @@ export type LegalDocument = keyof typeof LEGAL_VERSIONS;
  * file's front-matter `version`.
  */
 export const PUBLISHED_VERSIONS = {
-  privacy: '2026-11-27',
-  subprocessors: '2026-11-23',
-  dpa: '2026-11-23',
+  privacy: '2026-12-02',
+  subprocessors: '2026-12-03',
+  dpa: '2026-12-02',
 } as const;
 
 export type PublishedDocument = keyof typeof PUBLISHED_VERSIONS;

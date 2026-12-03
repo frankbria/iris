@@ -125,6 +125,19 @@ runs `transporter.verify()` from the new portal image, with the new release's
 credentials). A wrong host, port or password fails the deploy while the serving
 release keeps serving.
 
+Production sends through Proton Mail's SMTP submission (it replaced Resend before
+launch, #515). It needs a paid Proton plan and a custom-domain address on it; a
+SimpleLogin alias cannot send from an app. In Proton, open Settings > All settings >
+IMAP/SMTP > SMTP tokens > Generate token, pick that address, and copy the token (it
+is shown once). Set `SMTP_URL` to
+`smtp://ADDRESS:TOKEN@smtp.protonmail.ch:587?requireTLS=true` with the address's `@`
+written as `%40` and `SMTP_FROM` to that same address. The token is the password, never
+the account password. Keep `requireTLS=true`: on port 587 Nodemailer only upgrades to
+STARTTLS when the server offers it, so without the flag a stripped STARTTLS offer would
+send the token in plain text; with it, Nodemailer refuses the connection instead (it
+copies URL query keys into its options and turns `"true"` into a boolean). Proton is
+listed on `/subprocessors`.
+
 ## Promote a release
 
 1. Merge to `main`. `deploy-staging` builds both images, deploys those digests through
