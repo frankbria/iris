@@ -63,7 +63,6 @@ describe('default price table (#523)', () => {
     ['anthropic', 'claude-opus-4-5', 5, 25],
     ['anthropic', 'claude-sonnet-5-5', 2, 10],
     ['anthropic', 'claude-sonnet-4-6', 3, 15],
-    ['anthropic', 'claude-sonnet-4-5', 3, 15],
     ['anthropic', 'claude-haiku-5-5', 0.1, 0.5],
     ['anthropic', 'claude-haiku-4-5', 1, 5],
   ])('%s %s is $%d in and $%d out per 1M tokens', (provider, model, input, output) => {
@@ -75,7 +74,7 @@ describe('default price table (#523)', () => {
     expect(cost('anthropic', 'claude-sonnet-5')).toBeCloseTo(0.012, 12);
   });
 
-  it('prices GPT-5.6 Sol at the $5/$30 it returns to, not its promotion to 2026-11-30', () => {
+  it('prices GPT-5.6 Sol at $5/$30, its listed price since its promotion ended (#652)', () => {
     expect(cost('openai', 'gpt-5.6-sol')).toBeCloseTo(0.035, 12);
   });
 
@@ -108,6 +107,7 @@ describe('default price table (#523)', () => {
     ['openai', 'gpt-4.1-nano'],
     ['anthropic', 'claude-opus-4-1'],
     ['anthropic', 'claude-sonnet-4'],
+    ['anthropic', 'claude-sonnet-4-5'],
   ])('has no row for the shut-down %s %s', (provider, model) => {
     expect(DEFAULT_PRICING.some((p) => p.provider === provider && p.model === model)).toBe(false);
   });

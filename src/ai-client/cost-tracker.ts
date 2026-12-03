@@ -218,8 +218,7 @@ export const DEFAULT_PRICING: readonly ProviderPricing[] = [
   openAITiered('gpt-6-sol', [2, 10], [4, 15]),
   // The OpenAI text default: what config.ts gives `ai.model` out of the box (#126).
   openAITiered('gpt-6-luna', [0.1, 0.5], [0.2, 0.75]),
-  // $4/$20 until 2026-11-30 is a promotion ("a 20% reduction in input pricing and a 33%
-  // reduction in output pricing"); this is the price it returns to.
+  // Re-read 2026-12-02 (#652), after its promotion ended: this is the price listed.
   openAITiered('gpt-5.6-sol', [5, 30], [10, 45]),
   openAITiered('gpt-5.6-terra', [2, 12], [4, 18]),
   openAITiered('gpt-5.6-luna', [0.2, 1.2], [0.4, 1.8]),
@@ -282,9 +281,6 @@ export const DEFAULT_PRICING: readonly ProviderPricing[] = [
   tokenPriced('anthropic', 'claude-haiku-4-5', 1, 5, { costPerImage: 0.0005 }),
   // Claude Mythos has no rows: limited availability, and priced like Fable, which is the
   // dearest rate here and so what an unpriced Mythos call is charged anyway.
-
-  // Anthropic, deprecated: retired 2026-11-30.
-  tokenPriced('anthropic', 'claude-sonnet-4-5', 3, 15),
 
   // Ollama (local) - no cost (no token rates needed; fallback is zero)
   { provider: 'ollama', model: 'llava', costPerImage: 0 },
