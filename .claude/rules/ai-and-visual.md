@@ -164,8 +164,10 @@ paths:
 - **OpenAI requests send `max_completion_tokens`**, not the deprecated `max_tokens` (#298);
   Anthropic keeps `max_tokens` (its own API). `openAISampling(model)` (models.ts) is the one
   place both OpenAI clients get their sampling options: `gpt-5.x` and `gpt-6` are reasoning
-  models, so they get `reasoning_effort: 'none'` (`'low'` for `gpt-6-astra` and `gpt-6.1-sol`,
-  which refuse `none`) and no `temperature`, which they refuse unless effort is `none` (#523);
+  models, so they get `reasoning_effort: 'none'` (`'low'` for `gpt-6-astra`, `gpt-6.1-sol`,
+  `gpt-6.2-astra` and `gpt-6.2-sol`, which refuse `none`; a new `gpt-6.x` is sent `none` until it
+  is added to `NO_EFFORT_NONE`, so read its model page, #652) and no `temperature`, which they
+  refuse unless effort is `none` (#523);
   reasoning is billed as output inside the 1000-token cap, hence `none`. The o-series
   and the first `gpt-5` (`gpt-5`, `-mini`, `-nano`: no `none` effort) get neither
   (`isReasoningModel()`, #520); anything else keeps `temperature: 0.1`. A fine-tuned id
@@ -179,7 +181,8 @@ paths:
   OpenAI's model pages and migration guide and is pinned by request-shape tests. It was sent to
   the real API once, on 2026-11-27 (#651): `gpt-6-luna` (text, `iris run --agent`),
   `gpt-6.1-terra` and `gpt-6.1-sol` (vision) all answered 200. `gpt-6.1-sol` at `low` used 0
-  reasoning tokens and 149 completion tokens. CI still has no key, so a new model or option needs
+  reasoning tokens and 149 completion tokens. The two `gpt-6.2` models have not been called live
+  (#652: from their model pages, 2026-12-02). CI still has no key, so a new model or option needs
   another live check
 - **`--ai-model <id>`** on `visual-diff` and `watch` is the vision model (`diff.aiModel`,
   `ai.model` -> `AIVisualClassifier`). `<PROVIDER>_MODEL` stays the text model
@@ -195,10 +198,10 @@ paths:
 
 **Pricing (default, configurable):**
 - Cost is computed from provider-returned token usage when available; a flat per-call rate is the fallback (cache hits, Ollama, missing usage): 800 input tokens' worth unless the row gives one
-- `DEFAULT_PRICING` (src/ai-client/cost-tracker.ts) is the table; it was last checked against the vendors' pages on **2026-11-11** (#523): <https://developers.openai.com/api/docs/pricing>, <https://developers.openai.com/api/docs/deprecations>, <https://platform.claude.com/docs/en/about-claude/pricing>, <https://platform.claude.com/docs/en/about-claude/model-deprecations>. Re-check all four when a vendor ships or retires a model, read the prices off the page (never from memory), and keep the date in the table's comment current
+- `DEFAULT_PRICING` (src/ai-client/cost-tracker.ts) is the table; it was last checked against the vendors' pages on **2026-11-11** (#523): <https://developers.openai.com/api/docs/pricing>, <https://developers.openai.com/api/docs/deprecations>, <https://platform.claude.com/docs/en/about-claude/pricing>, <https://platform.claude.com/docs/en/about-claude/model-deprecations>. Re-check all four when a vendor ships or retires a model, read the prices off the page (never from memory), and keep the date in the table's comment current. Rows read later carry their own date: `gpt-6.2-astra` ($8/$40, long context $16/$60) and `gpt-6.2-sol` ($2/$10, $4/$15), 2026-12-02 (#652)
 - Rows are the **standard** rate: not batch, flex or fast, cached input charged as plain input, and never a promotion (GPT-5.6 Sol stayed at $5/$30 through a promotion that ended 2026-11-30; OpenAI's page lists $5/$30 again, re-read 2026-12-02, #652). The table gates a budget circuit breaker: over-reporting trips it early, under-reporting lets real spend outrun the tracked total. Claude Sonnet 5 is $2/$10: that began as an introductory price, which is why the row said $3/$15 until Anthropic made it the standard one
 - **Long-context tier (#523)**: a row may carry `longContext { aboveInputTokens, costPerInputToken, costPerOutputToken }`; a call with more input tokens than the threshold pays those rates for *all* its tokens (OpenAI: 272K, 2x input and 1.5x output; Claude Haiku 5.5: 100,000 prompt tokens, 5x). Recording, reservations (a text call reserves one token per request character) and `managedCallEstimateUsd` all go through `tokenCost()`, so they agree. `setPricing()` takes the tier as an optional last argument. An unpriced model's estimate has no tier
-- **Deprecated is not the same as shut down (#523)**: a model the vendor has deprecated but still serves keeps its row, marked with the shutdown date, because spend on it is still billed and an unpriced model is charged the dearest rate in the table (over 60 times too much for `gpt-4o-mini`). Delete the row after the date, re-reading the vendor's page first (`claude-sonnet-4-5`, retired 2026-11-30, went in #652). IRIS no longer *offers* such a model: not a default, not in the vision table, not in the docs
+- **Deprecated is not the same as shut down (#523)**: a model the vendor has deprecated but still serves keeps its row, marked with the shutdown date, because spend on it is still billed and an unpriced model is charged the dearest rate in the table (over 60 times too much for `gpt-4o-mini`). Delete the row after the date, re-reading the vendor's page first (`claude-sonnet-4-5`, retired 2026-11-30, went in #652; `claude-opus-4-5`, deprecated 2026-11-23, goes after 2027-01-22). IRIS no longer *offers* such a model: not a default, not in the vision table, not in the docs
 - **Fine-tuned OpenAI ids have their own rows (#664)**: `ft:<base>:<org>:<suffix>:<id>` (a checkpoint id too) is priced by the row `ft:<base>`, from the "Fine-tuning" table of OpenAI's pricing page (standard inference rate, checked 2026-11-11): `gpt-4o-2024-08-06` $3.75/$15, `gpt-4o-mini-2024-07-18` $0.30/$1.20, `gpt-4.1-2025-04-14` $3/$12, `gpt-4.1-mini-2025-04-14` $0.80/$3.20, each dearer than its base. A fine-tune of any other base (`gpt-3.5-turbo`, an alias without its snapshot date, a base that cannot be fine-tuned) has no rate on the page and stays an estimate at the dearest rate, flagged and warned: the base's own rate would under-report. A `setPricing` row for the whole id wins. Fine-tuning is closed to new users and a fine-tune is served until its base is shut down, so the four rows go with their bases on 2027-01-14
 - The `-pro` OpenAI models have no row on purpose: Responses API only, so IRIS cannot call them, and a row that dear would become every unpriced model's estimate (#388). Claude Mythos has none either (limited availability; priced at or below Fable, the dearest rate, so the estimate never under-reports)
 - `managedCallEstimateUsd` is the dearest registered row *for that call's size*. Adding a dear row raises what every managed call reserves (Fable and GPT-6 Astra took it from $0.065 to $0.13)

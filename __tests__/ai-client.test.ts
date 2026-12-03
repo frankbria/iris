@@ -104,6 +104,8 @@ describe('AI Client', () => {
       ['gpt-6.1-terra', 'none'],
       ['gpt-5.6-sol', 'none'],
       ['gpt-5.4-mini-2026-03-17', 'none'],
+      ['gpt-6.2-astra', 'low'],
+      ['gpt-6.2-sol', 'low'],
       ['gpt-6-astra', 'low'],
       ['gpt-6.1-sol', 'low'],
     ])('sends %s reasoning_effort %s and no temperature', async (model, effort) => {

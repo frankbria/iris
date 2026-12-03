@@ -110,8 +110,8 @@ export function isReasoningModel(model: string): boolean {
  */
 const TAKES_REASONING_EFFORT = /^gpt-(?:5\.\d|6)/i;
 
-/** The two that refuse `reasoning_effort: 'none'`; `low` is their least. */
-const NO_EFFORT_NONE = /^gpt-6(?:-astra|\.1-sol)(?:$|-)/i;
+/** Those that refuse `reasoning_effort: 'none'` (both gpt-6.2 models: #652); they get `low`. */
+const NO_EFFORT_NONE = /^gpt-6(?:-astra|\.1-sol|\.2-astra|\.2-sol)(?:$|-)/i;
 
 /**
  * The base model of a fine-tuned OpenAI id, `ft:<base model>:<org>:<suffix>:<id>`;
@@ -130,9 +130,10 @@ export const fineTunedBase = (model: string): string | undefined => /^ft:([^:]+)
  * which every one accepts. The o-series and the first `gpt-5` take neither (#520).
  * Anything else keeps 0.1. A fine-tuned model gets what its base model gets (#652).
  *
- * shortcut: `gpt-6-astra` and `gpt-6.1-sol` reason at `low` inside the same 1000-token
- * cap, so a long deliberation can leave no room for the answer (a billed, rejected
- * reply). Raise the cap, and RESERVATION_CEILING with it, if either becomes a default.
+ * shortcut: `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6.2-astra` and `gpt-6.2-sol` reason at `low`
+ * inside the same 1000-token cap, so a long deliberation can leave no room for the answer (a
+ * billed, rejected reply). Raise the cap, and RESERVATION_CEILING with it, if one becomes a
+ * default.
  */
 export function openAISampling(model: string): {
   temperature?: number;

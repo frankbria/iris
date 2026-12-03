@@ -30,6 +30,9 @@ describe('default price table (#523)', () => {
 
   it.each([
     // Current OpenAI families, short-context standard rates.
+    // The two gpt-6.2 rows were read on 2026-12-02 (#652).
+    ['openai', 'gpt-6.2-astra', 8, 40],
+    ['openai', 'gpt-6.2-sol', 2, 10],
     ['openai', 'gpt-6-astra', 10, 50],
     ['openai', 'gpt-6.1-sol', 2, 10],
     ['openai', 'gpt-6.1-terra', 1, 5],
@@ -60,11 +63,12 @@ describe('default price table (#523)', () => {
     ['anthropic', 'claude-opus-4-8', 5, 25],
     ['anthropic', 'claude-opus-4-7', 5, 25],
     ['anthropic', 'claude-opus-4-6', 5, 25],
-    ['anthropic', 'claude-opus-4-5', 5, 25],
     ['anthropic', 'claude-sonnet-5-5', 2, 10],
     ['anthropic', 'claude-sonnet-4-6', 3, 15],
     ['anthropic', 'claude-haiku-5-5', 0.1, 0.5],
     ['anthropic', 'claude-haiku-4-5', 1, 5],
+    // Deprecated, still served and billed until 2027-01-22 (#652).
+    ['anthropic', 'claude-opus-4-5', 5, 25],
   ])('%s %s is $%d in and $%d out per 1M tokens', (provider, model, input, output) => {
     expect(cost(provider, model)).toBeCloseTo((1000 * input + 1000 * output) / M, 12);
     expect(tracker.priceIsEstimated(provider, model)).toBe(false);
@@ -134,6 +138,8 @@ describe('default price table (#523)', () => {
     });
 
     it.each([
+      ['gpt-6.2-astra', 16, 60],
+      ['gpt-6.2-sol', 4, 15],
       ['gpt-6-astra', 20, 75],
       ['gpt-6.1-sol', 4, 15],
       ['gpt-6-sol', 4, 15],
