@@ -46,7 +46,7 @@ What protects production is the protected tag plus the environment rule and revi
 | -------------------- | --------------------------------------------------------------------------- |
 | `HOST`               | the box's tailnet name or address (as for staging)                          |
 | `USER`               | the ssh user; must be able to `chown` (it hands files to uids 1001 and 70)  |
-| `SSH_KEY`            | that user's private key                                                     |
+| `SSH_KEY`            | that user's private key; optional on a box behind Tailscale SSH (below)     |
 | `SSH_KNOWN_HOSTS`    | the box's host key line, labelled with `HOST`. **Required** here (no TOFU)  |
 | `TS_AUTHKEY`         | a reusable, ephemeral, tagged tailnet auth key, **or** the two below        |
 | `TS_OAUTH_CLIENT_ID` | tailnet OAuth client                                                        |
@@ -65,6 +65,15 @@ What protects production is the protected tag plus the environment rule and revi
 
 Use a different `BETTER_AUTH_SECRET` from any other environment. Missing values fail
 the job by name; they never skip it.
+
+**A box behind Tailscale SSH needs no `SSH_KEY`.** When the box runs Tailscale SSH
+(`tailscale up --ssh`; its port 22 on the tailnet answers `SSH-2.0-Tailscale`), the tailnet
+policy decides who may log in as which user, and client keys and `authorized_keys` are
+never read. A key there limits nothing, so leave `SSH_KEY` unset; the job then connects
+without one. What limits the deploy is the policy's `ssh` rule for the job's tag. To let
+only this job reach the box as root, give it a tag of its own (an OAuth client with only
+that tag, the same tag in `TS_TAGS`) and allow that tag alone in the box's rule. With
+plain sshd, set `SSH_KEY` as above.
 
 ### 3. The box
 

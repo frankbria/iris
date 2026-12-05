@@ -130,6 +130,12 @@ portal, postgres; every image pinned by digest, app images only from `${IRIS_IMA
   deploy without `SSH_KNOWN_HOSTS` (no ssh-keyscan trust-on-first-use), and both deploy jobs
   have `timeout-minutes`. Staging's OAuth client carries only `tag:ci` (#535), and the
   workflow's `tags:` must equal the client's full tag set exactly.
+- **Production's `SSH_KEY` is optional (#515).** The production box answers ssh with
+  Tailscale SSH, which ignores client keys and authorizes by the tailnet policy, so the
+  preflight does not require the key and the deploy step passes `-i` only when it is
+  set. The security boundary there is the policy's `ssh` rule for the job's tag
+  (`TS_TAGS`), not a key; the host key is still pinned by `SSH_KNOWN_HOSTS`. Staging still
+  requires a key.
 - **A green `review` check is not proof of a review (#565).** The shared workflow tries
   Codex, then Kimi, then the `base_url` model, and keeps the check green when a provider
   rejects the request (quota, credentials). If a later reviewer then reviews, the PR shows

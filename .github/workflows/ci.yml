@@ -766,7 +766,9 @@ jobs:
           TS_AUTHKEY: ${{ secrets.TS_AUTHKEY }}
         run: |
           missing=''
-          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY BETTER_AUTH_SECRET SMTP_URL PORTAL_URL SMTP_FROM; do
+          # No DEPLOY_SSH_KEY: a box behind Tailscale SSH ignores client keys and lets the
+          # tailnet policy decide, so the key is optional (#515). With plain sshd, set it.
+          for name in DEPLOY_HOST DEPLOY_USER BETTER_AUTH_SECRET SMTP_URL PORTAL_URL SMTP_FROM; do
             [ -n "$(printf '%s' "${!name}" | tr -d '[:space:]')" ] || missing="$missing $name"
           done
           if [ -z "$TS_AUTHKEY" ] && { [ -z "$TS_OAUTH_CLIENT_ID" ] || [ -z "$TS_OAUTH_SECRET" ]; }; then
@@ -874,8 +876,14 @@ jobs:
           echo "::add-mask::$DEPLOY_HOST"
 
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
+          # The key is optional (#515): Tailscale SSH authorizes by the tailnet policy and
+          # ignores it; plain sshd checks it against authorized_keys.
+          ssh_opts=()
+          if [ -n "$(printf '%s' "$DEPLOY_SSH_KEY" | tr -d '[:space:]')" ]; then
+            printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+            chmod 600 ~/.ssh/deploy_key
+            ssh_opts=(-i ~/.ssh/deploy_key)
+          fi
           # Production requires a pinned host key: no trust-on-first-use.
           if [ -z "${DEPLOY_SSH_KNOWN_HOSTS:-}" ]; then
             echo "::error::Set SSH_KNOWN_HOSTS in the production environment"
@@ -884,7 +892,7 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
           # Keepalives: a box that stops answering mid-deploy fails the step in about a
           # minute instead of holding it until the job timeout.
-          ssh_opts=(-i ~/.ssh/deploy_key -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+          ssh_opts+=(-o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
           # Paths and digests in the remote commands expand here, on the runner, on purpose.
           # shellcheck disable=SC2029
           box() { ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "$@"; }
