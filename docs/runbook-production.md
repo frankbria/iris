@@ -66,6 +66,16 @@ What protects production is the protected tag plus the environment rule and revi
 Use a different `BETTER_AUTH_SECRET` from any other environment. Missing values fail
 the job by name; they never skip it.
 
+**A repository-level secret or variable of the same name hides a missing one.** GitHub
+resolves `secrets.X` and `vars.X` from the environment first, then the repository, then
+the organization, and the job cannot tell which it got. So if `BETTER_AUTH_SECRET` or
+`SMTP_URL` exists as a repository secret (staging's, say) and the `production`
+environment lacks its own, the preflight passes and production runs with staging's
+values: sessions signed with staging's key, mail through staging's account. Before the
+first `v*` tag, check Settings → Secrets and variables → Actions: every name above should
+be set in the `production` environment itself, and staging's values should live in the
+`staging` environment, not at the repository level.
+
 **A box behind Tailscale SSH needs no `SSH_KEY`.** When the box runs Tailscale SSH
 (`tailscale up --ssh`; its port 22 on the tailnet answers `SSH-2.0-Tailscale`), the tailnet
 policy decides who may log in as which user, and client keys and `authorized_keys` are

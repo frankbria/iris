@@ -136,6 +136,12 @@ portal, postgres; every image pinned by digest, app images only from `${IRIS_IMA
   set. The security boundary there is the policy's `ssh` rule for the job's tag
   (`TS_TAGS`), not a key; the host key is still pinned by `SSH_KNOWN_HOSTS`. Staging still
   requires a key.
+- **The preflight can't see a repository-level fallback (#515).** `secrets.X`/`vars.X`
+  resolve environment, then repository, then organization, so a repository secret named
+  `BETTER_AUTH_SECRET` or `SMTP_URL` satisfies the production preflight even when the
+  `production` environment lacks its own. No job-side check can tell the scopes apart
+  (`GITHUB_TOKEN` can't read secret metadata); keep staging's values in the `staging`
+  environment and check the production environment by name before a `v*` tag.
 - **A green `review` check is not proof of a review (#565).** The shared workflow tries
   Codex, then Kimi, then the `base_url` model, and keeps the check green when a provider
   rejects the request (quota, credentials). If a later reviewer then reviews, the PR shows
