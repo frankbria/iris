@@ -72,8 +72,9 @@ policy decides who may log in as which user, and client keys and `authorized_key
 never read. A key there limits nothing, so leave `SSH_KEY` unset; the job then connects
 without one. What limits the deploy is the policy's `ssh` rule for the job's tag. To let
 only this job reach the box as root, give it a tag of its own (an OAuth client with only
-that tag, the same tag in `TS_TAGS`) and allow that tag alone in the box's rule. With
-plain sshd, set `SSH_KEY` as above.
+that tag, the same tag in `TS_TAGS`) and grant that tag both rules the box needs: network
+access to its port 22 (the `tag:ci` grant in "The box" below) and the `ssh` rule for
+root. With plain sshd, set `SSH_KEY` as above.
 
 ### 3. The box
 
