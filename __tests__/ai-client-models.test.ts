@@ -65,11 +65,11 @@ describe('listModels', () => {
 
   it('queries the OpenAI model list with a bearer token, newest first', async () => {
     // Deliberately out of order: OpenAI does not sort, so the module must.
-    mockFetch.mockResolvedValue(openaiList(['gpt-4o', 1700000000], ['gpt-5', 1800000000]));
+    mockFetch.mockResolvedValue(openaiList(['gpt-4o', 1700000000], ['gpt-6.2-sol', 1800000000]));
 
     const models = await listModels('openai', { apiKey: 'sk-openai-test' });
 
-    expect(models).toEqual(['gpt-5', 'gpt-4o']);
+    expect(models).toEqual(['gpt-6.2-sol', 'gpt-4o']);
     const [url, init] = mockFetch.mock.calls[0];
     expect(url).toContain('api.openai.com');
     expect(init.headers.Authorization).toBe('Bearer sk-openai-test');
