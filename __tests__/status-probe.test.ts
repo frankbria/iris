@@ -350,6 +350,10 @@ describe('the workflow (.github/workflows/status.yml)', () => {
     const saveAt = publish.indexOf('uses: actions/cache/save@');
     expect(restoreAt).toBeGreaterThan(0);
     expect(restoreAt).toBeLessThan(probeAt);
+    // A cache-service error at restore must not fail the run: the probe falls back to Pages.
+    expect(publish).toMatch(
+      /- id: history\n\s+continue-on-error: true\n\s+uses: actions\/cache\/restore@/,
+    );
     expect(probeAt).toBeLessThan(saveAt);
     expect(saveAt).toBeLessThan(publish.indexOf("- if: steps.probe.outputs.alert == 'true'"));
     expect(publish.match(new RegExp(key.replace(/[$.{}]/g, '\\$&'), 'g'))).toHaveLength(2);
@@ -369,7 +373,8 @@ describe('the workflow (.github/workflows/status.yml)', () => {
     expect(retry).toContain("if: steps.deploy.outcome == 'failure'");
     expect(retry).toContain('uses: actions/deploy-pages@');
     expect(retry).not.toContain('continue-on-error');
-    expect(steps.match(/continue-on-error/g)).toHaveLength(1);
+    // The other one is the history's cache restore (its own test).
+    expect(steps.match(/continue-on-error/g)).toHaveLength(2);
     expect(steps).toContain(
       'url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}',
     );

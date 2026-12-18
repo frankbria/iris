@@ -71,7 +71,11 @@ jobs:
       # from Pages it kept resetting or freezing (Dec 13-18 logs: 288, then 2, stuck at 48,
       # 69, 77), which a streak of down checks cannot rely on. A new key every run, restored
       # by prefix: the newest entry wins, and GitHub evicts the unused ones after 7 days.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # A cache-service error must not fail the run (the probe falls back to Pages);
+      # cache/save already turns its errors into warnings.
+      - id: history
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .status-history
           key: status-history-${{ github.run_id }}-${{ github.run_attempt }}
