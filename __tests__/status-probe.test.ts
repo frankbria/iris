@@ -22,13 +22,25 @@ const probeScript = require('../scripts/status-probe.js') as {
   judgeApi(status: number): boolean;
   probe(base: string, o?: { retryDelayMs?: number }): Promise<{ portal: boolean; api: boolean }>;
   nextChecks(previous: unknown, check: Check, max?: number): Check[];
+  downStreak(checks: Check[], maxGapMs?: number): number;
   summarize(checks: Check[]): Array<{ key: string; up: boolean; since: string; uptime: number }>;
   renderPage(checks: Check[]): string;
   main(env: NodeJS.ProcessEnv, o?: { retryDelayMs?: number }): Promise<number>;
   MAX_CHECKS: number;
+  ALERT_AFTER: number;
 };
-const { judgePortal, judgeApi, probe, nextChecks, summarize, renderPage, main, MAX_CHECKS } =
-  probeScript;
+const {
+  judgePortal,
+  judgeApi,
+  probe,
+  nextChecks,
+  downStreak,
+  summarize,
+  renderPage,
+  main,
+  MAX_CHECKS,
+  ALERT_AFTER,
+} = probeScript;
 
 const ROOT = path.resolve(__dirname, '..');
 const BASE = 'https://portal.example.com';
@@ -125,7 +137,9 @@ describe('probing a server', () => {
       const page = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
       expect(page).toContain('All systems operational');
       expect(page).not.toContain('127.0.0.1');
-      expect(fs.readFileSync(githubOutput, 'utf8')).toBe('healthy=true\n');
+      expect(fs.readFileSync(githubOutput, 'utf8')).toBe(
+        'healthy=true\ndown_streak=0\nalert=false\n',
+      );
       const printed = log.mock.calls.flat().join('\n');
       expect(printed).toMatch(/portal up \(200\), api up \(401\)/);
       expect(printed).not.toContain('127.0.0.1');
@@ -137,11 +151,73 @@ describe('probing a server', () => {
         { retryDelayMs: 0 },
       );
       expect(fs.readFileSync(path.join(out, 'index.html'), 'utf8')).toContain('Partial outage');
-      expect(fs.readFileSync(githubOutput, 'utf8')).toBe('healthy=true\nhealthy=false\n');
+      expect(fs.readFileSync(githubOutput, 'utf8')).toBe(
+        'healthy=true\ndown_streak=0\nalert=false\nhealthy=false\ndown_streak=1\nalert=false\n',
+      );
     } finally {
       log.mockRestore();
       pages.close();
       fs.rmSync(out, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps the history in STATUS_HISTORY_FILE, and alerts only after ALERT_AFTER down checks', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iris-status-'));
+    const out = path.join(dir, '_site');
+    const historyFile = path.join(dir, 'cache', 'status.json');
+    const githubOutput = path.join(dir, 'github-output');
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    // The Pages copy is only a fallback: with a history file it is never asked.
+    const pages = http.createServer((_req, res) => {
+      pagesAsked++;
+      res.end(JSON.stringify({ checks: [] }));
+    });
+    let pagesAsked = 0;
+    pages.listen(0, '127.0.0.1');
+    await once(pages, 'listening');
+    const env = {
+      STATUS_PROBE_URL: base,
+      STATUS_OUT: out,
+      STATUS_HISTORY_FILE: historyFile,
+      STATUS_PREVIOUS_URL: `http://127.0.0.1:${(pages.address() as AddressInfo).port}/status.json`,
+      GITHUB_OUTPUT: githubOutput,
+    };
+    const lastOutput = () => {
+      const lines = fs.readFileSync(githubOutput, 'utf8').trim().split('\n');
+      return lines.slice(-3).join('\n');
+    };
+    try {
+      // No history file yet (empty cache): read from Pages once, then written.
+      await main(env, { retryDelayMs: 0 });
+      expect(pagesAsked).toBe(1);
+      expect(JSON.parse(fs.readFileSync(historyFile, 'utf8')).checks).toHaveLength(1);
+
+      behaviour.api = 503;
+      for (let run = 1; run < ALERT_AFTER; run++) {
+        await main(env, { retryDelayMs: 0 });
+        expect(lastOutput()).toBe(`healthy=false\ndown_streak=${run}\nalert=false`);
+      }
+      await main(env, { retryDelayMs: 0 });
+      expect(lastOutput()).toBe(`healthy=false\ndown_streak=${ALERT_AFTER}\nalert=true`);
+      expect(pagesAsked).toBe(1);
+      expect(JSON.parse(fs.readFileSync(historyFile, 'utf8')).checks).toHaveLength(ALERT_AFTER + 1);
+      expect(log.mock.calls.flat().join('\n')).toContain(
+        `down ${ALERT_AFTER} check(s) in a row, alert after ${ALERT_AFTER}`,
+      );
+
+      // Back up: the streak ends at once.
+      behaviour.api = 401;
+      await main(env, { retryDelayMs: 0 });
+      expect(lastOutput()).toBe('healthy=true\ndown_streak=0\nalert=false');
+
+      // An unreadable history file falls back to Pages rather than failing the run.
+      fs.writeFileSync(historyFile, 'not json');
+      await main(env, { retryDelayMs: 0 });
+      expect(pagesAsked).toBe(2);
+    } finally {
+      log.mockRestore();
+      pages.close();
+      fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 
@@ -180,6 +256,17 @@ describe('the history', () => {
     const kept = nextChecks(many, now);
     expect(kept).toHaveLength(MAX_CHECKS);
     expect(kept[kept.length - 1]).toBe(now);
+  });
+
+  it('counts the latest down checks in a row, and only while they are close together', () => {
+    expect(downStreak([at(0)])).toBe(0);
+    expect(downStreak([at(0, false, false), at(5)])).toBe(0);
+    expect(downStreak([at(0), at(5, false, true), at(10, true, false)])).toBe(2);
+    expect(downStreak([at(0, false), at(5, false), at(10, false)])).toBe(3);
+    // A gap longer than the limit breaks the streak: an old down check is not this outage.
+    expect(downStreak([at(0, false), at(40, false), at(45, false)])).toBe(2);
+    expect(downStreak([at(0, false), at(5, false)], 4 * 60_000)).toBe(1);
+    expect(ALERT_AFTER).toBe(3);
   });
 
   it('says since when each component is in its state, and its uptime share', () => {
@@ -241,11 +328,34 @@ describe('the workflow (.github/workflows/status.yml)', () => {
     expect(job('publish')).toMatch(/id-token: write/);
   });
 
-  it('fails the run after publishing when a probe is down, so the owner is notified', () => {
-    const publish = job('publish');
+  it('fails the run after publishing only on an alert, and only warns on a single miss', () => {
+    const publish = job('publish').replace(/^\s*#.*$/gm, '');
     const deployAt = publish.lastIndexOf('actions/deploy-pages');
+    const failAt = publish.indexOf("- if: steps.probe.outputs.alert == 'true'\n");
     expect(deployAt).toBeGreaterThan(0);
-    expect(deployAt).toBeLessThan(publish.indexOf("if: steps.probe.outputs.healthy != 'true'"));
+    expect(deployAt).toBeLessThan(failAt);
+    expect(publish.slice(failAt)).toMatch(/run: \|\n\s+echo '::error::.*\n\s+exit 1\n/);
+    // The only `exit 1`: a down check that is not yet an alert never fails the run.
+    expect(publish.match(/exit 1/g)).toHaveLength(1);
+    expect(publish).toMatch(
+      /- if: steps\.probe\.outputs\.healthy != 'true' && steps\.probe\.outputs\.alert != 'true'\n\s+run: echo '::warning::/,
+    );
+  });
+
+  it('carries the history between runs in the Actions cache, saved before the run can fail', () => {
+    const publish = job('publish').replace(/^\s*#.*$/gm, '');
+    const key = 'key: status-history-${{ github.run_id }}-${{ github.run_attempt }}';
+    const restoreAt = publish.indexOf('uses: actions/cache/restore@');
+    const probeAt = publish.indexOf('- id: probe');
+    const saveAt = publish.indexOf('uses: actions/cache/save@');
+    expect(restoreAt).toBeGreaterThan(0);
+    expect(restoreAt).toBeLessThan(probeAt);
+    expect(probeAt).toBeLessThan(saveAt);
+    expect(saveAt).toBeLessThan(publish.indexOf("- if: steps.probe.outputs.alert == 'true'"));
+    expect(publish.match(new RegExp(key.replace(/[$.{}]/g, '\\$&'), 'g'))).toHaveLength(2);
+    expect(publish).toContain('restore-keys: status-history-\n');
+    expect(publish.match(/path: \.status-history\n/g)).toHaveLength(2);
+    expect(publish).toContain('STATUS_HISTORY_FILE: .status-history/status.json');
   });
 
   // A transient "Found 0 artifact(s)" from deploy-pages must not fail the run on its own.

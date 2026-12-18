@@ -5,13 +5,17 @@
  * page they feed (GitHub Pages).
  *
  *   STATUS_PROBE_URL=https://<portal host> STATUS_OUT=_site \
+ *     [STATUS_HISTORY_FILE=.status-history/status.json] \
  *     [STATUS_PREVIOUS_URL=https://<pages site>/status.json] node scripts/status-probe.js
  *
  * - Portal: `GET /` answers 200, or redirects to `/login` on the same origin.
  * - API: `GET /v1/jobs/x` without a key answers 401 (iris-api behind the ingress).
  *
- * The history is the previous run's `status.json`, read back from the published site, so
- * nothing is committed. The probe URL is never printed or published: Actions logs and the
+ * The history is the previous run's `status.json`: from `STATUS_HISTORY_FILE` (the workflow
+ * carries it between runs in the Actions cache), else read back from the published site, so
+ * nothing is committed. The run is red (`alert=true`) only once a component has been down
+ * for `ALERT_AFTER` checks in a row: a single missed check is the network between GitHub's
+ * runners and the host far more often than an outage (#317 follow-up). The probe URL is never printed or published: Actions logs and the
  * page are public, and the repo names no operator host (#329). Plain CommonJS with no
  * dependencies, like scripts/check-pack.js.
  */
@@ -23,6 +27,14 @@ const MAX_CHECKS = 288;
 const TIMEOUT_MS = 10_000;
 /** A failed probe is tried once more after this long: one dropped packet is not an outage. */
 const RETRY_DELAY_MS = 5_000;
+/**
+ * Down checks in a row before the run goes red, about 15 minutes at the five-minute
+ * schedule. Observed Nov 26 to Dec 18 on staging: about 1 check in 8 timed out on both
+ * probes and the next one passed; three in a row happened a handful of times in a week.
+ */
+const ALERT_AFTER = 3;
+/** Checks further apart than this do not make a streak: a stale history is not evidence. */
+const STREAK_MAX_GAP_MS = 30 * 60_000;
 
 const COMPONENTS = [
   ['portal', 'Portal'],
@@ -109,6 +121,26 @@ function summarize(checks) {
   });
 }
 
+/**
+ * How many of the latest checks in a row had a component down, counting back only while
+ * each check is at most `STREAK_MAX_GAP_MS` before the next one.
+ */
+function downStreak(checks, maxGapMs = STREAK_MAX_GAP_MS) {
+  let streak = 0;
+  for (let i = checks.length - 1; i >= 0; i--) {
+    const check = checks[i];
+    if (check.portal && check.api) break;
+    if (
+      i < checks.length - 1 &&
+      Date.parse(checks[i + 1].time) - Date.parse(check.time) > maxGapMs
+    ) {
+      break;
+    }
+    streak++;
+  }
+  return streak;
+}
+
 const escapeHtml = (text) =>
   String(text).replace(
     /[&<>"']/g,
@@ -179,6 +211,16 @@ async function readPrevious(url) {
   }
 }
 
+/** The history the workflow restored from the Actions cache, or `null` (none, unreadable). */
+function readHistoryFile(file) {
+  if (!file) return null;
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
 async function main(env = process.env, { retryDelayMs } = {}) {
   const base = env.STATUS_PROBE_URL?.trim();
   const target = base ? URL.parse(base) : null;
@@ -188,7 +230,9 @@ async function main(env = process.env, { retryDelayMs } = {}) {
   }
   const out = env.STATUS_OUT || '_site';
   const result = await probe(target.origin, { retryDelayMs });
-  const checks = nextChecks(await readPrevious(env.STATUS_PREVIOUS_URL), {
+  const historyFile = env.STATUS_HISTORY_FILE?.trim();
+  const previous = readHistoryFile(historyFile) ?? (await readPrevious(env.STATUS_PREVIOUS_URL));
+  const checks = nextChecks(previous, {
     time: new Date().toISOString(),
     portal: result.portal,
     api: result.api,
@@ -196,13 +240,25 @@ async function main(env = process.env, { retryDelayMs } = {}) {
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, 'status.json'), `${JSON.stringify({ checks })}\n`);
   fs.writeFileSync(path.join(out, 'index.html'), renderPage(checks));
+  if (historyFile) {
+    fs.mkdirSync(path.dirname(historyFile), { recursive: true });
+    fs.writeFileSync(historyFile, `${JSON.stringify({ checks })}\n`);
+  }
   const healthy = result.portal && result.api;
+  const streak = downStreak(checks);
+  const alert = streak >= ALERT_AFTER;
   // Status codes only, never the URL: the Actions log is public.
   console.log(
     `portal ${result.portal ? 'up' : 'DOWN'} (${result.detail.portal}), ` +
-      `api ${result.api ? 'up' : 'DOWN'} (${result.detail.api}); ${checks.length} check(s) kept`,
+      `api ${result.api ? 'up' : 'DOWN'} (${result.detail.api}); ${checks.length} check(s) kept` +
+      (healthy ? '' : `; down ${streak} check(s) in a row, alert after ${ALERT_AFTER}`),
   );
-  if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `healthy=${healthy}\n`);
+  if (env.GITHUB_OUTPUT) {
+    fs.appendFileSync(
+      env.GITHUB_OUTPUT,
+      `healthy=${healthy}\ndown_streak=${streak}\nalert=${alert}\n`,
+    );
+  }
   return 0;
 }
 
@@ -215,8 +271,10 @@ module.exports = {
   judgeApi,
   probe,
   nextChecks,
+  downStreak,
   summarize,
   renderPage,
   main,
   MAX_CHECKS,
+  ALERT_AFTER,
 };

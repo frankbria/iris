@@ -524,14 +524,21 @@ Runbook "Status page" has the owner's settings.
   create it, and `configure-pages` fails while Pages is off. A test pins both.
 - **A secret, not a variable**: Actions logs are public and secrets are masked; the script
   prints status codes only and the page never shows the URL (#329).
-- **History is the published `status.json`**, read back through `configure-pages`'s
-  `base_url` with a `?t=` cache-buster (Pages' CDN caches it 10 min, longer than the
-  schedule, glm review), filtered (ISO time, two booleans) and capped at 288 checks. Nothing is
-  committed. First run or unreadable: a fresh history.
+- **History travels in the Actions cache** (`.status-history/status.json`,
+  `STATUS_HISTORY_FILE`): `actions/cache/restore` with a per-run key
+  (`status-history-<run_id>-<attempt>`) and `restore-keys: status-history-` (newest entry
+  wins), `actions/cache/save` right after the probe, before any step that can fail. Reading
+  it back from Pages (still the fallback when the cache has nothing, via `configure-pages`'s
+  `base_url` and a `?t=` cache-buster) reset and froze it (Dec 13-18 logs: 288, then 2, stuck
+  at 48, 69, 77), and the alert streak needs it. Filtered (ISO time, two booleans), capped
+  at 288 checks. Nothing is committed. Unreadable everywhere: a fresh history.
 - **Probes** are the runbook's "Uptime from outside": `/` 200 or a same-origin redirect to
   `/login`; `/v1/jobs/x` 401 (anything else, 502 included, is down). One retry after 5 s.
-- **A down probe publishes, then fails the run** (last step), so GitHub's failed-workflow
-  mail is the alert.
+- **Red only after `ALERT_AFTER` (3) down checks in a row** (`downStreak`, checks at most
+  30 min apart count): the page publishes, then the last step fails the run, so GitHub's
+  failed-workflow mail is the alert. A single down check only warns: from Nov 26 to Dec 18
+  about 1 check in 8 timed out on both probes from GitHub's runners and the next passed
+  (about 30 red runs a day for nothing). Outputs `healthy`, `down_streak`, `alert`.
 - **The Pages deploy is retried once after 30 s** (`continue-on-error` and a 3 min `timeout` on `deploy`, then
   `deploy_retry` if its outcome is `failure`; the environment `url` takes either's
   `page_url`): deploy-pages' artifact listing lags the upload ("Found 0 artifact(s)", 13 of

@@ -63,15 +63,30 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: '.nvmrc'
-      # Where the site is published: the last status.json, the history, is read back from it.
+      # Where the site is published: its status.json is the history's fallback when the cache
+      # has none (the first run after the cache was added, or after eviction).
       - id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      # The history (the last 288 checks) travels between runs in the Actions cache: read back
+      # from Pages it kept resetting or freezing (Dec 13-18 logs: 288, then 2, stuck at 48,
+      # 69, 77), which a streak of down checks cannot rely on. A new key every run, restored
+      # by prefix: the newest entry wins, and GitHub evicts the unused ones after 7 days.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .status-history
+          key: status-history-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: status-history-
       - id: probe
         env:
           STATUS_PROBE_URL: ${{ secrets.STATUS_PROBE_URL }}
+          STATUS_HISTORY_FILE: .status-history/status.json
           STATUS_PREVIOUS_URL: ${{ steps.pages.outputs.base_url }}/status.json
           STATUS_OUT: _site
         run: node scripts/status-probe.js
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .status-history
+          key: status-history-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
@@ -90,8 +105,14 @@ jobs:
       - id: deploy_retry
         if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-      # After publishing, so the page shows the outage: a red run is what notifies the owner.
-      - if: steps.probe.outputs.healthy != 'true'
+      # A single down check is a warning only: about 1 check in 8 timed out on both probes from
+      # GitHub's runners and the next one passed, so failing on it sent a failed-run
+      # notification every hour or so for nothing.
+      - if: steps.probe.outputs.healthy != 'true' && steps.probe.outputs.alert != 'true'
+        run: echo '::warning::A status probe missed this check (${{ steps.probe.outputs.down_streak }} in a row); the run fails after 3'
+      # After publishing, so the page shows the outage: a red run is what notifies the owner,
+      # once a probe has been down for 3 checks in a row (about 15 minutes).
+      - if: steps.probe.outputs.alert == 'true'
         run: |
-          echo '::error::A status probe is down: see the published status page'
+          echo '::error::A status probe has been down for ${{ steps.probe.outputs.down_streak }} checks in a row: see the published status page'
           exit 1
