@@ -328,7 +328,9 @@ every five minutes. It sends two requests to the portal without credentials (`GE
 `GET /v1/jobs/x`) and publishes, on GitHub Pages, whether each answered as expected, the
 time of each check and an uptime share, for the last 288 checks (`status.json` and the
 page). No customer data, address or hostname is sent or published; the Actions log has
-status codes only. The history lives only in the published `status.json`.
+status codes only. The history lives in the published `status.json` and in the
+repository's Actions cache (the same check times and booleans, evicted by GitHub after 7
+days unused).
 
 ### Sites under test
 

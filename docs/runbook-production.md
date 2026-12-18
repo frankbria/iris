@@ -828,8 +828,11 @@ or unreachable. Add an external uptime monitor (any hosted service) on:
 `.github/workflows/status.yml` runs those two probes from a GitHub-hosted runner every five
 minutes (`scripts/status-probe.js`, one retry per failed probe) and publishes a static page
 on GitHub Pages: overall state, each component's state and since when, and its uptime over
-the last 288 checks (about a day). A run where a probe is down publishes the page and then
-fails, so GitHub notifies you of the failed workflow. Until it is configured, every run
+the last 288 checks (about a day). A probe down for 3 checks in a row (about 15 minutes)
+publishes the page and then fails the run, so GitHub notifies you of the failed workflow. A
+single missed check only shows a warning on the run and on the page's history: about 1
+check in 8 times out from GitHub's runners and the next one passes. The history between
+runs is kept in the Actions cache (**Actions → Caches**, entries `status-history-…`). Until it is configured, every run
 succeeds doing nothing ("Status page not configured"). The Pages deploy is retried once
 after 30 s: deploy-pages sometimes lists the run's artifacts before the upload shows up
 ("Found 0 artifact(s)"); a run that is red at the deploy step failed both attempts.
