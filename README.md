@@ -4,7 +4,10 @@
 
 > 👁️ AI-powered UI understanding and testing toolkit
 
-**Phase 1: ✅ Complete** | **Phase 2: 🟡 75% Complete (CLI, Accessibility, AI Vision Foundation)**
+For developers, and the AI coding assistants they work with, who want to drive and check a
+real browser from the command line: natural-language actions, visual regression and
+accessibility audits, with JSON output a program can read. Not on npm yet: install from
+source ([Quick Start](#quick-start)).
 
 IRIS gives AI coding assistants "eyes and hands" to see and interact with user interfaces through natural language commands, visual regression testing, and accessibility validation.
 
@@ -66,17 +69,17 @@ The hosted service is the same package run as `iris connect` and `iris worker` w
 
 ### Phase 2 - Visual Regression & Accessibility (In Progress)
 
-**Status:** Visual regression complete; accessibility runner functional (axe-core, keyboard, ARIA) with some `src/a11y/index.ts` convenience wrappers still stubbed. 1254/1255 tests passing, integration ongoing.
+**Status:** Visual regression and the accessibility runner (axe-core, keyboard, ARIA) ship today. [plans/README.md](plans/README.md) has what is next.
 
 **Visual Testing Core:**
 - ✅ Visual capture engine with page stabilization and masking
 - ✅ SSIM and pixel-based diff engine with region analysis
-- ✅ Git-integrated baseline management (branch/commit/timestamp strategies)
+- ✅ Git-integrated baseline management (`--baseline-strategy branch|commit|tag`)
 - ✅ Multi-device testing (desktop, tablet, mobile)
 - ✅ Complete TypeScript/Zod type system
 
 **AI Vision Integration:**
-- ✅ AI-powered semantic analysis (OpenAI GPT-4o, Claude Sonnet 5, Ollama)
+- ✅ AI-powered semantic analysis (OpenAI, Anthropic or Ollama vision models; defaults `gpt-6.1-terra`, `claude-sonnet-5`, `llava`)
 - ✅ Multimodal AI client architecture (src/ai-client/ - reusable for future AI vision tasks)
 - ✅ Image preprocessing pipeline (resize, optimize, base64 encoding)
 - ✅ AI vision result caching (LRU memory + SQLite persistence)
@@ -85,11 +88,11 @@ The hosted service is the same package run as `iris connect` and `iris worker` w
 
 **CLI & Reporting:**
 - ✅ CLI commands: `iris visual-diff` and `iris a11y`
-- ✅ Multi-format reporting (HTML, JSON, JUnit, Markdown)
+- ✅ Reports in HTML, JSON and JUnit from the CLI (`--format`); the visual reporter's library API also writes Markdown
 - ✅ Visual reporter with diff viewer and interactive HTML reports
 
 **Accessibility Testing:**
-- ✅ WCAG 2.2 Level AA/AAA (2.0 and 2.1 rules included) compliance validation with axe-core
+- ✅ WCAG 2.2 A and AA checks with axe-core (2.0 and 2.1 rules included); the AAA level adds axe's WCAG 2.0 AAA rules, as axe has none for 2.1 or 2.2 AAA
 - ✅ Keyboard navigation testing (Tab order, focus traps, arrow keys)
 - ✅ Screen reader simulation (ARIA labels, landmarks, headings)
 
@@ -98,14 +101,7 @@ The hosted service is the same package run as `iris connect` and `iris worker` w
 - ✅ Comprehensive API documentation and user guides
 - ✅ CI/CD integration examples
 
-**Test Results:** 1254/1255 tests passing, 1 skipped, 0 failing
-
-**Coverage:** 93.1% statements overall (above the 85% target)
-- Branch coverage: 82.47%
-
-_Test counts and coverage both measured 2026-08-13._
-
-**Status:** Usable for visual regression today; accessibility integration and the `src/a11y/index.ts` wrappers are still in progress (see open issues).
+Run `npm test` for the current test results (`npm test -- --coverage` for coverage).
 
 ---
 
@@ -164,13 +160,18 @@ when you need to guarantee a stray `.env` is not picked up:
 IRIS_DOTENV_DIR=/path/to/project iris run "click the login button"
 ```
 
-### Try the Demo (Fastest Way)
+### Try the Demo
+
+From the cloned repo, after `npm install`:
 
 ```bash
-bash <(curl -s https://raw.githubusercontent.com/frankbria/iris/main/scripts/demo-setup.sh)
+bash scripts/demo-setup.sh            # or: bash scripts/demo-setup.sh <demo dir>
 ```
 
-This creates a sample project, runs visual and accessibility tests, and generates reports automatically.
+It builds IRIS, creates a sample project (default `../iris-demo-project`, with its own
+git repo), serves its pages with `python3 -m http.server` on port 8080, and runs a
+visual and an accessibility test against them, writing reports to the demo's
+`.iris/reports/`. No AI provider is used. It needs `python3` and port 8080 free.
 
 ### Basic Usage
 
@@ -232,8 +233,10 @@ Every `iris run` example above is checked by `__tests__/readme-run-examples.test
 **Visual Regression Testing:**
 ```bash
 # Compare current page against baseline
+# --pages takes page URLs, not globs: repeat it, or list paths with commas
+# (relative paths resolve against the base URL).
 iris visual-diff \
-  --pages "http://localhost:8080/**/*.html" \
+  --pages "http://localhost:8080/" --pages "http://localhost:8080/about.html" \
   --baseline main \
   --devices desktop,tablet,mobile \
   --threshold 0.1 \
@@ -257,7 +260,7 @@ iris visual-diff --pages "http://localhost:8080/" --semantic --provider ollama -
 ```bash
 # WCAG 2.2 AA (the default level: 2.0, 2.1 and 2.2 A/AA rules)
 iris a11y \
-  --pages "http://localhost:8080/**/*.html" \
+  --pages "http://localhost:8080/" --pages "http://localhost:8080/about.html" \
   --include-keyboard \
   --format html
 
@@ -953,6 +956,33 @@ surface in the meantime.
 
 ## Configuration
 
+### What needs a key, and what costs money
+
+Every AI key is optional. With none set, IRIS calls no AI provider and nothing it
+does costs money.
+
+**Free, no key needed:**
+- `iris run` with pattern instructions: a selector to click or fill (`click #submit`,
+  `fill #email with ...`) or a full URL to open. Add `--dry-run` to translate without
+  opening a browser. Runs are still recorded in `~/.iris/iris.db`.
+- `iris a11y` (axe-core plus the keyboard and screen-reader checks).
+- `iris visual-diff` without `--semantic` (pixel and SSIM comparison).
+- Every AI feature when the provider is Ollama, which runs locally.
+
+**Paid calls to OpenAI or Anthropic**, billed to your key, when one of their keys is
+set (`OPENAI_API_KEY` is picked first, then `ANTHROPIC_API_KEY`, then `OLLAMA_ENDPOINT`):
+- `iris run` with a prose instruction no pattern matches, and every `iris run --agent` turn.
+- `iris visual-diff --semantic`: one vision call for each comparison that fails the pixel
+  check, unless the same images were analysed before (cached).
+- `iris watch`: it translates its instruction on every file change, and the default
+  instruction, `click submit`, is prose, so each change is an AI call. `--feedback` adds a
+  vision call per change, capped at `--max-ai-calls` (default 50) per session.
+
+A budget breaker refuses paid calls once spend reaches **$10 a day or $200 a month** by
+default (to change it, see "Data directory and AI budgets" under
+[Architecture](#architecture)). With a key set, IRIS also lists the provider's models once per run
+(`/v1/models`, no charge); `IRIS_MODEL_PROBE=0` turns that off.
+
 ### AI Provider Setup
 
 **OpenAI (Recommended for Visual Analysis):**
@@ -1107,8 +1137,8 @@ Visual and accessibility options are command-line flags (`iris visual-diff --hel
 - Change classification (layout/content/styling/animation)
 
 **AI Semantic Analysis:**
-- OpenAI GPT-4 Vision integration
-- Anthropic Claude Sonnet 5 support
+- OpenAI vision models (default `gpt-6.1-terra`)
+- Anthropic Claude (default `claude-sonnet-5`)
 - Ollama local model support
 - Semantic change understanding (intentional vs regression)
 - Severity classification (breaking, moderate, minor)
@@ -1118,8 +1148,7 @@ Visual and accessibility options are command-line flags (`iris visual-diff --hel
 - Git-integrated baseline storage
 - Branch-based baseline strategies
 - Commit-based snapshots
-- Timestamp-based baselines
-- Automatic cleanup of old baselines
+- Tag-based baselines
 
 **Run artifacts:** each run writes into its own directory,
 `.iris/runs/<run-id>/{current,diff,baseline}/<name>.png`, so a later or concurrent run
@@ -1134,7 +1163,7 @@ modification time): `--keep-runs <n>` changes the count, `--keep-runs 0` keeps e
 - Interactive HTML reports with diff viewer
 - JSON structured data export
 - JUnit XML for CI/CD integration
-- Markdown summary reports
+- Markdown summary reports (through the reporter's library API; the CLI writes html, json or junit)
 
 ### CLI Options
 
@@ -1285,9 +1314,6 @@ Includes a complete GitHub Actions workflow (`iris-tests.yml`) covering visual r
 
 ```bash
 npm test
-# Result: 1254/1255 passing
-# 0 failing
-# 1 skipped
 ```
 
 ### Build
@@ -1300,9 +1326,6 @@ npm run build
 
 ```bash
 npm test -- --coverage
-# Overall: 93.1% statements (above the 85% target)
-# Branch coverage: 82.47%
-#
 # Note: --coverage is more prone to the load-sensitive timeouts described under
 # "If the suite is red on your machine but green in CI" — Istanbul's
 # instrumentation alone can tip a browser operation past its deadline.
@@ -1319,25 +1342,14 @@ npm test      -w @iris/portal
 npm run build -w @iris/portal
 ```
 
-### Run Benchmarks
-
-```bash
-npm run bench
-```
-
-Performance baselines:
-- Single page visual diff: 42.61ms (target <100ms) ✅
-- 4K image processing: 205.30ms (target <300ms) ✅
-- Memory delta: 1.57MB ✅
-
 ---
 
 ## Architecture
 
-### Phase 1 Core (9 modules, 25,667+ lines)
+### Phase 1 Core
 
 **CLI Framework** (`src/cli.ts`)
-- Commander.js-based CLI with 5 commands
+- Commander.js-based CLI: `run`, `watch`, `connect`, `visual-diff`, `a11y`, plus `worker` and `admin` for the hosted service
 - Browser execution integration
 - Configuration management
 
@@ -1359,18 +1371,18 @@ Performance baselines:
 ### Phase 2 Visual & Accessibility (In Progress)
 
 **Visual Module** (`src/visual/`)
-- `visual-runner.ts` - Test orchestration (15,365 bytes)
+- `visual-runner.ts` - Test orchestration
 - `capture.ts` - Screenshot capture with stabilization
 - `diff.ts` - Pixel and SSIM comparison
 - `baseline.ts` - Git-integrated baseline management
-- `ai-classifier.ts` - AI semantic analysis (6,843 bytes)
-- `reporter.ts` - Multi-format reporting (979 lines)
+- `ai-classifier.ts` - AI semantic analysis
+- `reporter.ts` - Multi-format reporting
 - `storage.ts` - Artifact storage
 
 **Accessibility Module** (`src/a11y/`)
-- `a11y-runner.ts` - Test orchestration (12,799 bytes)
-- `axe-integration.ts` - WCAG compliance (6,279 bytes)
-- `keyboard-tester.ts` - Keyboard navigation (12,271 bytes)
+- `a11y-runner.ts` - Test orchestration
+- `axe-integration.ts` - WCAG compliance
+- `keyboard-tester.ts` - Keyboard navigation
 
 **Database** (`src/db.ts`, `src/history.ts`)
 - Extended schema with visual_test_results and a11y_test_results tables
@@ -1456,22 +1468,17 @@ gh issue view 71
 - ✅ AI semantic analysis (OpenAI, Claude, Ollama)
 - ✅ AI vision foundation with cost control and caching
 - ✅ Multi-device testing (desktop, tablet, mobile)
-- ✅ Accessibility validation (WCAG 2.2 A/AA/AAA)
+- ✅ Accessibility validation (WCAG 2.2 A/AA; AAA adds axe's WCAG 2.0 AAA rules)
 - ✅ Keyboard navigation and screen reader testing
 - ✅ Git-integrated baseline management
-- ✅ Multi-format reporting (HTML, JSON, JUnit, Markdown)
+- ✅ Reports in HTML, JSON and JUnit (Markdown through the visual reporter's API)
 - ✅ CLI integration (`iris visual-diff`, `iris a11y`)
 - ✅ E2E integration tests
-- ✅ Performance benchmarks
 - ✅ Comprehensive documentation and examples
 - ✅ CI/CD ready
-- ✅ Test suite stabilized (1254/1255 passing, 0 failing)
-- ✅ Coverage at 93.1% statements / 82.47% branch (above the 85% statement target)
-- ⚠️ Some `src/a11y/index.ts` convenience wrappers still stubbed
 
-### Phase 3 📋 (Planned - Q1 2026)
-- MCP server so assistants can drive IRIS over a protocol they already speak
-- Assertion / goal-verification vocabulary for natural-language commands
+### Phase 3 📋 (Planned)
+- A fuller MCP server (today's `iris-mcp` is experimental, with one tool)
 - Performance monitoring and Core Web Vitals
 - Advanced AI-powered visual analysis
 - Autonomous UI exploration
@@ -1483,20 +1490,13 @@ gh issue view 71
 
 ## Testing
 
-**Test Coverage:**
-- Total: 1255 tests (1254 passing, 1 skipped)
-- Failing: 0
-- Overall coverage: 93.1% statements (target: 85%)
-  - Branch coverage: 82.47%
-
-_Metrics last verified: 2026-08-13_
+**Test Coverage:** run `npm test -- --coverage`; new code is expected to stay at or above 85%.
 
 **Test Suites:**
 - Unit tests for all core modules
 - Integration tests for CLI commands
 - E2E tests: visual and accessibility suites passing (1 visual case skipped)
 - Browser automation tests with real Playwright
-- Performance benchmarks
 
 ### If the suite is red on your machine but green in CI
 
@@ -1541,23 +1541,24 @@ this repo avoid `Date.now()` deltas.
 
 ## Dependencies
 
+Versions are in [package.json](package.json).
+
 **Core:**
-- Node.js >=20.9.0
-- TypeScript 5.1.6
-- Playwright 1.35.0
-- Commander 11.0.0
+- Node.js `^22.22.0 || >=24` (`.nvmrc` pins 24)
+- TypeScript
+- Playwright (Chromium)
+- Commander
 
 **Visual Testing:**
 - sharp (image processing)
 - pixelmatch (pixel diff)
 - image-ssim (structural similarity — vendored in src/vendor/)
 - simple-git (baseline management)
-- openai (GPT-4 Vision)
+- openai (OpenAI text and vision models)
 - @anthropic-ai/sdk (Claude)
 
 **Accessibility:**
 - axe-core (run in a CDP isolated world)
-- pa11y
 
 **Utilities:**
 - zod (runtime validation)
@@ -1568,13 +1569,8 @@ this repo avoid `Date.now()` deltas.
 
 ## Performance
 
-**Benchmarks (October 2025):**
-- Single page visual diff: **42.61ms** (target <100ms) ✅ 57% better
-- 4K image processing: **205.30ms** (target <300ms) ✅ 32% better
-- Memory usage: **1.57MB delta** ✅ Excellent
-- Parallel efficiency: 1.6x (roadmap for 3-5x improvement)
-
-See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for detailed benchmarks.
+There is no benchmark script in this repo today. [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
+has earlier measurements and the optimisation notes; treat its numbers as historical.
 
 ---
 
@@ -1584,7 +1580,7 @@ IRIS is CI/CD ready with:
 - Exit code propagation for pass/fail
 - JUnit XML report generation
 - JSON structured output
-- Parallel test execution
+- Parallel captures in `visual-diff` (`--concurrency`)
 - Configurable failure thresholds
 
 **Example GitHub Actions:**
@@ -1592,7 +1588,7 @@ IRIS is CI/CD ready with:
 - name: Visual Regression Testing
   run: |
     iris visual-diff \
-      --pages "http://localhost:8080/**/*.html" \
+      --pages "http://localhost:8080/" --pages "http://localhost:8080/about.html" \
       --baseline main \
       --format junit \
       --output test-results/visual.xml
@@ -1600,7 +1596,7 @@ IRIS is CI/CD ready with:
 - name: Accessibility Testing
   run: |
     iris a11y \
-      --pages "http://localhost:8080/**/*.html" \
+      --pages "http://localhost:8080/" --pages "http://localhost:8080/about.html" \
       --format junit \
       --output test-results/a11y.xml
 ```
@@ -1611,7 +1607,7 @@ See [docs/guides/ci-cd-integration.md](docs/guides/ci-cd-integration.md) for com
 
 ## Contributing
 
-Phase 2 is in progress — see [plans/README.md](plans/README.md) for current status and what's next. Community contributions are welcome.
+See [plans/README.md](plans/README.md) for current status and what's next. Community contributions are welcome.
 
 **Areas for Contribution:**
 - Additional AI provider integrations
@@ -1627,7 +1623,7 @@ See [DEVELOPMENT_INSTRUCTIONS.md](docs/DEVELOPMENT_INSTRUCTIONS.md) for contribu
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
 
 ---
 
@@ -1672,8 +1668,4 @@ iris a11y --help
 - API Reference: [docs/api/](docs/api/)
 - Examples: [examples/](examples/)
 
-**Status:**
-- Phase 1: ✅ Complete
-- Phase 2: 🚧 In Progress (visual regression complete; a11y integration ongoing)
-- Tests: 1254/1255 passing, 1 skipped, 0 failing
-- Coverage: 93.1% statements (above the 85% target)
+**Status:** [plans/README.md](plans/README.md) is the source of truth.
