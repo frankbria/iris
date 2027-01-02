@@ -8,7 +8,7 @@ This Data Processing Agreement ("DPA") is our standard template. The Customer's 
 ## 1. Parties
 
 - **Controller**: [customer legal name, address] ("Customer"), the organization that uses IRIS.
-- **Processor**: Noatak Enterprises, LLC, an Arizona limited liability company ("Provider"), which provides IRIS.
+- **Processor**: Noatak Enterprises, LLC, an Arizona limited liability company, 2501 W Happy Valley Rd Suite 4, #1054, Phoenix, AZ 85085, United States ("Provider"), which provides IRIS.
 
 This DPA forms part of the [Terms of Service](/terms) (the "Agreement") between them. If they conflict on the processing of personal data, this DPA prevails.
 
