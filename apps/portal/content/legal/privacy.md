@@ -5,7 +5,7 @@ version: 2026-12-02
 
 ## 1. Who we are
 
-IRIS is provided by Noatak Enterprises, LLC, an Arizona limited liability company ("we", "us"). For the personal data described in section 2 that we use to run our own business (accounts, billing, security), we are the controller. For the content your organization processes through IRIS (the sites you test and the results), your organization is the controller and we act as its processor under our [Data Processing Agreement](/dpa). Contact for privacy questions: [support@briastrategy.net](mailto:support@briastrategy.net). We have not appointed a data protection officer or an EU or UK representative.
+IRIS is provided by Noatak Enterprises, LLC, an Arizona limited liability company ("we", "us"). For the personal data described in section 2 that we use to run our own business (accounts, billing, security), we are the controller. For the content your organization processes through IRIS (the sites you test and the results), your organization is the controller and we act as its processor under our [Data Processing Agreement](/dpa). Contact for privacy questions: [support@briastrategy.net](mailto:support@briastrategy.net). Our postal address is Noatak Enterprises, LLC, 2501 W Happy Valley Rd Suite 4, #1054, Phoenix, AZ 85085, United States. We have not appointed a data protection officer or an EU or UK representative.
 
 ## 2. What we collect
 

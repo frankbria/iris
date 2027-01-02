@@ -63,4 +63,4 @@ These terms have a version, shown at the top of this page. When we change them w
 
 These terms are governed by the laws of the State of Arizona, without regard to its conflict-of-laws rules. Before starting a court case, a party must first give the other written notice of the dispute and try in good faith to resolve it for 30 days. Any case that follows must be brought in the state or federal courts located in Arizona, and both parties consent to their jurisdiction.
 
-Questions about these terms: [support@briastrategy.net](mailto:support@briastrategy.net).
+Questions about these terms: [support@briastrategy.net](mailto:support@briastrategy.net), or write to us at Noatak Enterprises, LLC, 2501 W Happy Valley Rd Suite 4, #1054, Phoenix, AZ 85085, United States.

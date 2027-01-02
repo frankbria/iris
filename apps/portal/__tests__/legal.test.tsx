@@ -197,6 +197,34 @@ describe("legal documents", () => {
       expect(rows.some((r) => r.includes(name))).toBe(true)
   })
 
+  // The owner's new business address (2 Jan 2027), line for line, joined as prose.
+  it("the privacy policy, terms and DPA give the business postal address", () => {
+    const address = [
+      "Noatak Enterprises, LLC",
+      "2501 W Happy Valley Rd Suite 4",
+      "#1054",
+      "Phoenix, AZ 85085",
+      "United States",
+    ]
+    for (const [name, at] of [
+      ["privacy", "Our postal address is "],
+      ["terms", "or write to us at "],
+      ["dpa", "an Arizona limited liability company, "],
+    ] as const) {
+      const { container, unmount } = render(
+        <LegalDocument doc={readLegal(name)} />
+      )
+      const text = container.querySelector("main")?.textContent ?? ""
+      const full =
+        name === "dpa" ? address.slice(1).join(", ") : address.join(", ")
+      expect({ name, found: text.includes(`${at}${full}`) }).toEqual({
+        name,
+        found: true,
+      })
+      unmount()
+    }
+  })
+
   it("the DPA template in docs/ is the page the portal publishes", () => {
     const file = (p: string) =>
       readFileSync(path.join(process.cwd(), p), "utf8")
